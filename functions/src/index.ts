@@ -2100,6 +2100,21 @@ export const messageIsRelevantForKeyword = (message: string, checkWord: string):
     wrongCount += (message.match(/vanrajgoldbesan/g) || []).length // 06 nov
     wrongCount += (message.match(/gold, mogar/g) || []).length // 06 nov
     wrongCount += (message.match(/gold coin/g) || []).length // 06 nov
+    wrongCount += (message.match(/apple gold/g) || []).length // 17 nov
+    wrongCount += (message.match(/gujarat gold/g) || []).length // 17 nov
+    wrongCount += (message.match(/shayonagold/g) || []).length // 17 nov
+    wrongCount += (message.match(/shayona gold/g) || []).length // 17 nov
+    wrongCount += (message.match(/gold, 500gm/g) || []).length // 17 nov
+    wrongCount += (message.match(/gold, 1 kg/g) || []).length // 17 nov
+    wrongCount += (message.match(/gold, 5 kg/g) || []).length // 17 nov
+    wrongCount += (message.match(/gold, 10 kg/g) || []).length // 17 nov
+    wrongCount += (message.match(/gold, 30 kg/g) || []).length // 17 nov
+    wrongCount += (message.match(/sp gold/g) || []).length // 17 nov
+    wrongCount += (message.match(/hb gold/g) || []).length // 17 nov
+    wrongCount += (message.match(/besan, gold/g) || []).length // 17 nov
+    wrongCount += (message.match(/arawali gold/g) || []).length // 19 nov
+    wrongCount += (message.match(/gold, muskan/g) || []).length // 19 nov
+    wrongCount += (message.match(/agropure, gold/g) || []).length // 19 nov
     if (keyCount > wrongCount) {
       return true;
     }
@@ -2156,6 +2171,7 @@ export const messageIsRelevantForKeyword = (message: string, checkWord: string):
     wrongCount += (message.match(/talai silver/g) || []).length // 06 nov
     wrongCount += (message.match(/silver leaves/g) || []).length // 06 nov
     wrongCount += (message.match(/silver leaves/g) || []).length // 06 nov
+    wrongCount += (message.match(/besan, silver/g) || []).length // 17 nov
 
     if (keyCount > wrongCount) {
       return true;

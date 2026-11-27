@@ -109,6 +109,7 @@ export const p_toPostHistory_export = functions.region('asia-south1').runWith({ 
           postText,
           data.postCreatedAt ?? "",
         ].join("//");
+        // console.log(`history entry: ${plusMinusEntry}`);
 
         let concatString = `${id}///${name}///${postText}///${rateFrom}///${rateTo}///${increase}///${stateCode}///${variety}///${city}///${postCreatedAt}///${type}///////////////${unit}///${aiVariety}///`;
 
@@ -278,10 +279,13 @@ export const p_toPostHistoryDelete_export = functions.region('asia-south1').runW
         let concatStringWithUnit = `${id}///${name}///${postText}///${rateFrom}///${rateTo}///${increase}///${stateCode}///${variety}///${city}///${postCreatedAt}///${type}///////////////${unit}///${aiVariety}///`;
         let concatStringWithoutCityWithUnit = `${id}///${name}///${postText}///${rateFrom}///${rateTo}///${increase}///${stateCode}///${variety}//////${postCreatedAt}///${type}///////////////${unit}///${aiVariety}///`;
 
+        let removeHistoryRate = `${id}//${variety}//${rateFrom}//${rateTo}//${increase}//${context.params.postId}//${name}//${city}//${postText}//${postCreatedAt}`;
+        // console.log(`remove history rate: ${removeHistoryRate}`);
+
         const db: FirebaseFirestore.Firestore = admin.firestore();
         const postHistoryCollec = db.collection('postsHistory')
         const eodMil = eod(postCreatedAtOriginalNumber)
-        const nextDayEodMil = eod(postCreatedAtOriginalNumber + 24 * 60 * 60 * 1000)
+        const currentDayEodMil = eod(postCreatedAtOriginalNumber - 24 * 60 * 60 * 1000)
         const postCreatedAtMil = Number(postCreatedAt)
 
         // await logError(`p_toPostHistory///4///will try to delete from ${eodMil}_...: ${concatString}`)
@@ -313,40 +317,51 @@ export const p_toPostHistoryDelete_export = functions.region('asia-south1').runW
                     });
                     
                     try {
-                        await postHistoryCollec.doc(`${eodMil}A`).update({
-                            rates: admin.firestore.FieldValue.arrayRemove(concatString, concatStringWithoutCity, concatStringWithUnit, concatStringWithoutCityWithUnit)
-                        });
-                        
-                        await postHistoryCollec.doc(`${eodMil}B`).update({
-                            rates: admin.firestore.FieldValue.arrayRemove(concatString, concatStringWithoutCity, concatStringWithUnit, concatStringWithoutCityWithUnit)
-                        });
-                        
-                        await postHistoryCollec.doc(`${eodMil}C`).update({
-                            rates: admin.firestore.FieldValue.arrayRemove(concatString, concatStringWithoutCity, concatStringWithUnit, concatStringWithoutCityWithUnit)
-                        });
-                        
-                        await postHistoryCollec.doc(`${eodMil}D`).update({
-                            rates: admin.firestore.FieldValue.arrayRemove(concatString, concatStringWithoutCity, concatStringWithUnit, concatStringWithoutCityWithUnit)
-                        });
-                        
-                        await postHistoryCollec.doc(`${nextDayEodMil}A`).update({
-                            rates: admin.firestore.FieldValue.arrayRemove(concatString, concatStringWithoutCity, concatStringWithUnit, concatStringWithoutCityWithUnit)
-                        });
-                        
-                        await postHistoryCollec.doc(`${nextDayEodMil}B`).update({
-                            rates: admin.firestore.FieldValue.arrayRemove(concatString, concatStringWithoutCity, concatStringWithUnit, concatStringWithoutCityWithUnit)
-                        });
-                        
-                        await postHistoryCollec.doc(`${nextDayEodMil}C`).update({
-                            rates: admin.firestore.FieldValue.arrayRemove(concatString, concatStringWithoutCity, concatStringWithUnit, concatStringWithoutCityWithUnit)
-                        });
-                        
-                        await postHistoryCollec.doc(`${nextDayEodMil}D`).update({
-                            rates: admin.firestore.FieldValue.arrayRemove(concatString, concatStringWithoutCity, concatStringWithUnit, concatStringWithoutCityWithUnit)
-                        });
+                        const documents = [
+                            `${eodMil}A`,
+                            `${eodMil}B`,
+                            `${eodMil}C`,
+                            `${eodMil}D`,
+                            `${currentDayEodMil}A`,
+                            `${currentDayEodMil}B`,
+                            `${currentDayEodMil}C`,
+                            `${currentDayEodMil}D`,
+                        ];
+
+                        await Promise.all(
+                            documents.map(async (docId) => {
+                                try {
+                                    const docRef = postHistoryCollec.doc(docId);
+                                    const docSnap = await docRef.get();
+
+                                    if (!docSnap.exists) {
+                                        return;
+                                    }
+
+                                    const rates = docSnap.data()?.rates;
+
+                                    if (!Array.isArray(rates) || !rates.includes(removeHistoryRate)) {
+                                        return;
+                                    }
+
+                                    await docRef.update({
+                                        rates: admin.firestore.FieldValue.arrayRemove(removeHistoryRate)
+                                    });
+
+                                } catch (e) {
+                                    if (e instanceof Error) {
+                                        await logError(
+                                            `p_toPostHistoryDelete///3c///${k} ${docId} ${e.toString()}`
+                                        );
+                                    }
+                                }
+                            })
+                        );
+
                     } catch (e) {
-                        if (e instanceof Error)
-                            await logError(`p_toPostHistoryDelete///3c///${k} ${e.toString()}`)
+                        if (e instanceof Error) {
+                            await logError(`p_toPostHistoryDelete///3c///${k} ${e.toString()}`);
+                        }
                     }
                     writesCounter++
                 } catch (e) {
